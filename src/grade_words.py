@@ -14,7 +14,7 @@ _LAT = "acepxykACEHKMOPTXYB"
 _CYR = "асерхукАСЕНКМОРТХУВ"
 _LATIN_TO_CYR = str.maketrans(_LAT, _CYR)
 _CYR_TO_LATIN = str.maketrans(_CYR, _LAT)
-_WORD_RE = re.compile(r"\w+")
+_WORD_RE = re.compile(r"[^\W_]+")  # буквы и цифры без «_»: иначе «ABAP_Аутстафф» склеится в одно слово
 _CYRILLIC_RE = re.compile(r"[а-яёА-ЯЁ]")
 _LATIN_RE = re.compile(r"[a-zA-Z]")
 
@@ -69,6 +69,14 @@ GRADE_STEMS = {
 MASK_ONLY_STEMS = ("главн", "эксперт", "директор")
 
 
+# «team lead», «tech lead», «тим-лид», «тех лид» (через пробел или дефис, регистр любой)
+_TEAM_LEAD_RE = re.compile(r"(?<![^\W_])(?:team|tech|тим|тех)[\s-]*(?:lead|лид)(?![^\W_])", re.IGNORECASE)
+
+
+# «Head of Sales»: вырезаем «head of» целиком, иначе останется «of»
+_HEAD_OF_RE = re.compile(r"(?<![^\W_])head[\s-]+of(?![^\W_])[\s-]*", re.IGNORECASE)
+
+
 def _normalize(text):
     return fix_homoglyphs(str(text)).lower().replace("ё", "е")
 
@@ -100,7 +108,16 @@ def mask_grade_words(title):
         word = match.group(1).lower().replace("ё", "е")
         return " " if _is_masked_word(word) else match.group(0)
 
-    text = re.sub(r"(\w+)\+?", drop, fix_homoglyphs(str(title)))
-    text = re.sub(r"\(\s*\)", " ", text)  # пустые скобки после вырезания
-    text = re.sub(r"\s+", " ", text)
-    return text.strip(" /|,-–—:;")
+    original = fix_homoglyphs(str(title))
+    # фразы целиком до пословного поиска, иначе от «Team Lead» останется «team», от «Head of» - «of»
+    text = _HEAD_OF_RE.sub(" ", _TEAM_LEAD_RE.sub(" ", original))
+    masked = re.sub(r"([^\W_]+)\+?", drop, text)
+    if masked == original:
+        return original  # слов-грейдов нет: название не трогаем
+    # убираем остатки: скобки и разделители, оставшиеся без слов («( / )», «, ,», «/» по краям)
+    masked = re.sub(r"\(\s*[/|,;:\s–—-]*\)", " ", masked)       # пустые скобки
+    masked = re.sub(r"\(\s*[/|,;:–—-]+\s*", "(", masked)         # «(/ Python)» -> «(Python)»
+    masked = re.sub(r"\s*[/|,;:–—-]+\s*\)", ")", masked)         # «(Python /)» -> «(Python)»
+    masked = re.sub(r"([/|,;:])(\s*[/|,;:])+", r"\1", masked)    # «, ,» -> «,»
+    masked = re.sub(r"\s+", " ", masked)
+    return masked.strip(" /|,-–—:;")
