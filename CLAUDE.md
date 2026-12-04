@@ -35,7 +35,7 @@
 data/raw/         vacancies_2026-11-30.csv (в git) и sample.csv
 data/processed/   очищенные датасеты и сохранённое разбиение
 notebooks/        01_eda.ipynb, 02_results.ipynb
-src/              data.py, features.py, train_grade.py, evaluate.py, salary.py
+src/              data.py, grade_words.py, features.py, train_grade.py, evaluate.py, salary.py
 models/           сохранённые модели (в .gitignore)
 reports/          графики и metrics.json
 tests/
