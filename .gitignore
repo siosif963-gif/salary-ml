@@ -1,0 +1,10 @@
+.venv/
+data/raw/*
+!data/raw/sample.csv
+data/processed/*
+!data/processed/grade_split.csv
+models/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+!data/raw/vacancies_2026-11-30.csv
