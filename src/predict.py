@@ -68,6 +68,31 @@ def predict_grade(row, models=None):
     return table, mask_grade_words(row["title"].iloc[0])
 
 
+# --- Что модель вообще знает ---------------------------------------------------------
+
+def known_values(models, column):
+    """Навыки (column='skills') или города ('cities'), которые модель различает по отдельности.
+
+    Это топ самых частых значений train, запомненный при обучении (TopMultiHot.vocabulary_,
+    в нижнем регистре): 50 навыков и 5 городов. Остальные навыки модель по названию не узнаёт
+    (они влияют только на счётчик «сколько навыков указано»), а прочие города для неё - «другой город».
+    Обе модели обучены на одном train, поэтому списки совпадают; на всякий случай берём общее.
+    """
+    vocabs = [m.named_steps["features"].named_transformers_[column].vocabulary_ for m in models.values()]
+    return [v for v in vocabs[0] if all(v in vocab for vocab in vocabs)]
+
+
+def split_by_known(items, known):
+    """['Python', 'FastAPI'] -> (['Python'], ['FastAPI']). Сравнение без учёта регистра, как в модели."""
+    known = set(known)
+    found, missing = [], []
+    for item in items:
+        item = item.strip()
+        if item:
+            (found if item.lower() in known else missing).append(item)
+    return found, missing
+
+
 # --- Почему модель так ответила ------------------------------------------------------
 
 EMPLOYMENT_RU = {"full_time": "полная занятость", "part_time": "частичная занятость", "unknown": "занятость не указана"}

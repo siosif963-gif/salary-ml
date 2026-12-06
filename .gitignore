@@ -10,3 +10,7 @@ __pycache__/
 !data/raw/vacancies_2026-11-30.csv
 catboost_info/
 .DS_Store
+
+# Подсказки Streamlit для ИИ-агентов (ставятся кнопкой Install в демо): ссылки в .venv, у каждого свои
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit

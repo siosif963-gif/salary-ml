@@ -132,3 +132,29 @@ def test_empty_employment_gives_unknown_feature():
     unknown = [i for i, n in enumerate(names) if n.endswith("employment_unknown")]
     assert len(unknown) == 1
     assert ct.transform(pr.make_row("x")).toarray()[0, unknown[0]] == 1
+
+
+def test_split_by_known_ignores_case_and_blanks():
+    found, missing = pr.split_by_known(["Python", " fastapi ", "", "DOCKER"], ["python", "docker"])
+    assert found == ["Python", "DOCKER"]
+    assert missing == ["fastapi"]
+
+
+@need_models
+def test_known_values_match_what_the_model_uses():
+    """Список «знакомых» навыков - это ровно топ, который видит модель: 50 навыков и 5 городов.
+    Незнакомый навык не меняет признаки навыков, знакомый - меняет."""
+    models = pr.load_models()
+    skills, cities = pr.known_values(models, "skills"), pr.known_values(models, "cities")
+    assert len(skills) == 50 and len(cities) == 5
+    assert "python" in skills and "москва" in cities
+    features = models["masked"].named_steps["features"]
+    names = features.get_feature_names_out()
+    skill_cols = [i for i, n in enumerate(names) if n.startswith("skills__")]
+
+    def skill_part(skill_list):
+        return features.transform(pr.make_row("Разработчик", "Москва", skill_list)).toarray()[0, skill_cols]
+
+    base = skill_part(["Python"])
+    assert np.array_equal(skill_part(["Python", "FastAPI-никому-не-известный"]), base)
+    assert not np.array_equal(skill_part(["Python", skills[1] if skills[0] == "python" else skills[0]]), base)

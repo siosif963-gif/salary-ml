@@ -16,7 +16,8 @@ import streamlit as st  # noqa: E402
 from src.data import load_grade_train  # noqa: E402
 from src.features import SEP, split_list  # noqa: E402
 from src.predict import (  # noqa: E402
-    EMPLOYMENT_RU, EMPLOYMENT_VALUES, MODES, ModelsNotFound, explain, load_models, make_row, predict_grade,
+    EMPLOYMENT_RU, EMPLOYMENT_VALUES, MODES, ModelsNotFound, explain, known_values, load_models, make_row,
+    predict_grade, split_by_known,
 )
 
 REPO_URL = "https://github.com/siosif963-gif/salary-ml"
@@ -46,24 +47,32 @@ EXAMPLES = {
 
 # --- Данные для формы ------------------------------------------------------------------
 
-def top_with_spelling(column, n):
-    """n самых частых значений списочной колонки, но в исходном написании («Москва», «Python»).
+def spelling_of(column):
+    """{'москва': 'Москва', 'python': 'Python'}: самое частое исходное написание каждого значения.
 
-    Считаем частоту, как модель: split_list приводит к нижнему регистру («москва»).
-    Для показа в форме берём самое частое исходное написание каждого значения.
+    Модель всё приводит к нижнему регистру (split_list), а в форме хочется «Москва» и «Python».
     Модель регистр всё равно не различает, так что «Москва» и «москва» для неё одно и то же.
     """
-    top = column.map(split_list).explode().dropna().value_counts().head(n).index
     original = column.dropna().str.split(SEP).explode().str.strip()
-    spelling = original.groupby(original.str.lower()).agg(lambda s: s.value_counts().index[0])
-    return [spelling[value] for value in top]
+    return original.groupby(original.str.lower()).agg(lambda s: s.value_counts().index[0]).to_dict()
 
 
 @st.cache_data
-def top_values():
-    """Частые города и навыки. Только train: test для демо не нужен."""
+def form_lists():
+    """Списки для формы. Только train: test для демо не нужен.
+
+    Навыки - ровно те 50, которые модель различает (known_values), в обычном написании.
+    Города - 10 самых частых в train (модель отдельно различает только первые 5, остальные
+    для неё «другой город» - об этом страница предупреждает под полем).
+    """
     train = load_grade_train()
-    return top_with_spelling(train["cities"], 10), top_with_spelling(train["skills"], 40)
+    skill_spelling, city_spelling = spelling_of(train["skills"]), spelling_of(train["cities"])
+    models = get_models()
+    skill_options = [skill_spelling.get(s, s) for s in known_values(models, "skills")]
+    top_cities = train["cities"].map(split_list).explode().dropna().value_counts().head(10).index
+    city_options = [city_spelling[c] for c in top_cities]
+    known_cities = [city_spelling.get(c, c) for c in known_values(models, "cities")]
+    return skill_options, city_options, known_cities
 
 
 @st.cache_resource
@@ -161,7 +170,7 @@ except ModelsNotFound as e:
     st.error(str(e))
     st.stop()
 
-cities, skills = top_values()
+skill_options, cities, known_cities = form_lists()
 colors = COLORS.get(st.context.theme.type or "dark", COLORS["dark"])
 
 # значения формы по умолчанию (храним в session_state, чтобы кнопки-примеры могли их менять)
@@ -182,8 +191,20 @@ with form_col:
         st.subheader("Вакансия")
         title = st.text_input("Название", key="title", placeholder="например, Senior Java-разработчик")
         city = st.selectbox("Город", cities + [OTHER_CITY], key="city")
-        chosen = st.multiselect("Навыки", skills, key="skills", placeholder="выберите из частых")
+        if city != OTHER_CITY and city not in known_cities:
+            st.caption(f"ℹ️ Модель отдельно различает только 5 самых частых городов ({', '.join(known_cities)}). "
+                       f"{city} для неё — просто «другой город».")
+        chosen = st.multiselect("Навыки, которые знает модель", skill_options, key="skills",
+                                placeholder="выберите из списка",
+                                help="Это все 50 навыков, которые модель различает: самые частые в вакансиях, "
+                                     "на которых она обучалась.")
         extra = st.text_input("Другие навыки", key="extra", placeholder="через запятую: FastAPI, Airflow")
+        extra_known, extra_unknown = split_by_known(extra.split(","), [s.lower() for s in skill_options])
+        if extra_known:
+            st.caption("✅ Модель знает: " + ", ".join(extra_known))
+        if extra_unknown:
+            st.caption("⚠️ Модель не знает: " + ", ".join(extra_unknown) + ". По названию они не учитываются — "
+                       "только прибавляют к счётчику «сколько навыков указано».")
         employment = st.selectbox("Занятость", [NO_EMPLOYMENT, *EMPLOYMENT_VALUES],
                                   format_func=lambda v: EMPLOYMENT_RU.get(v, v))
         is_remote = st.toggle("Удалённая работа")
