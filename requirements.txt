@@ -1,6 +1,7 @@
 pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.5
+scipy>=1.18
 pyarrow>=16.0
 matplotlib>=3.9
 catboost>=1.2.5

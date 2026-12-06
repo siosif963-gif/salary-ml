@@ -153,7 +153,7 @@ class NumericFeatures(BaseEstimator, TransformerMixin):
         return np.array(["n_skills", "title_words"], dtype=object)
 
 
-def _bool_to_int(X):
+def bool_to_int(X):
     return np.asarray(X).astype(int)
 
 
@@ -176,7 +176,7 @@ def build_features(mode, top_skills=50, top_cities=5):
             ("title", make_title_pipeline(mode), "title"),
             ("skills", TopMultiHot(top_n=top_skills), "skills"),
             ("cities", TopMultiHot(top_n=top_cities, add_other=True, add_missing=True), "cities"),
-            ("remote", FunctionTransformer(_bool_to_int, feature_names_out="one-to-one"), ["is_remote"]),
+            ("remote", FunctionTransformer(bool_to_int, feature_names_out="one-to-one"), ["is_remote"]),
             ("employment", Pipeline([
                 ("fill", SimpleImputer(strategy="constant", fill_value="unknown")),
                 ("onehot", OneHotEncoder(handle_unknown="ignore")),

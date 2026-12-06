@@ -103,6 +103,11 @@ def normalize_text(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+def make_group(df):
+    """Группа повторных публикаций: нормализованное название + компания."""
+    return df["title"].map(normalize_text) + " | " + df["company"].map(normalize_text)
+
+
 def build_grade_dataset(raw):
     """Датасет для классификации грейда из сырого CSV. Строки не удаляются, кроме вакансий без грейда."""
     df = raw[raw["experience_level"].notna()].copy()
@@ -112,7 +117,7 @@ def build_grade_dataset(raw):
     # external_id; такие копии должны попасть целиком в train или в test, иначе
     # модель "узнает" вакансию и оценка будет завышена. Группы используются при
     # разбиении (задача 1.4), сами повторы не удаляем.
-    df["group"] = df["title"].map(normalize_text) + " | " + df["company"].map(normalize_text)
+    df["group"] = make_group(df)
     # experience_level и experience_label - это и есть ответ (грейд), поэтому
     # удаляем их: в признаки они попасть не должны.
     cols = ["source", "external_id", "title", "company", "skills", "cities", "city",
