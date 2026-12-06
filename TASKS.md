@@ -104,5 +104,8 @@
   или пояснить одной фразой.
 - Готово, когда: свежий клон запускается по README без правок.
 
-## 8. [ ] (Бонус) Демо
+## 8. [x] (Бонус) Демо
 - Простая форма (Streamlit): ввёл название, город, навыки → вероятности грейдов.
+- [x] 8.1 Полировка README: balanced acc и accuracy в таблице test, поправлена фраза про 0.14, пояснение R², `.DS_Store` в `.gitignore`.
+- [x] 8.2 `src/predict.py` (строка из полей формы, загрузка моделей, вероятности full/masked, CLI) и `tests/test_predict.py`.
+- [x] 8.3 `app/demo.py` (Streamlit), `requirements-demo.txt`, цели `make setup-demo` / `make demo`, раздел «Демо» в README.

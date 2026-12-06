@@ -9,3 +9,4 @@ __pycache__/
 .pytest_cache/
 !data/raw/vacancies_2026-11-30.csv
 catboost_info/
+.DS_Store

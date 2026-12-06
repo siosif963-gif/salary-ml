@@ -1,0 +1,2 @@
+# Только для демо (make setup-demo). Ставить с -c requirements-lock.txt, чтобы не сдвинуть версии основных пакетов.
+streamlit==1.68.0

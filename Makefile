@@ -4,14 +4,20 @@ PY ?= .venv/bin/python
 JUPYTER_EXEC = $(PY) -m jupyter nbconvert --to notebook --execute --inplace --ClearMetadataPreprocessor.enabled=True
 
 .DEFAULT_GOAL := help
-.PHONY: help setup all notebooks test clean
+.PHONY: help setup setup-demo demo all notebooks test clean
 
 help: ## Показать список целей
-	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
 
 setup: ## Создать .venv (Python 3.12) и поставить точные версии из requirements-lock.txt
 	python3.12 -m venv .venv
 	.venv/bin/pip install -r requirements-lock.txt
+
+setup-demo: ## Доустановить streamlit для демо (версии из lock не сдвигаются)
+	.venv/bin/pip install -r requirements-demo.txt -c requirements-lock.txt
+
+demo: ## Запустить веб-форму демо (нужны make all и make setup-demo)
+	$(PY) -m streamlit run app/demo.py
 
 all: ## Весь пайплайн: CV грейда, оценка на test, интерпретация, зарплата (около 30 секунд)
 	$(PY) -m src.train_grade all
