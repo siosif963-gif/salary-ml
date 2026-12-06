@@ -10,7 +10,9 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.features import FEATURE_COLUMNS, SEP
+from catboost import Pool
+
+from src.features import CITY_MISSING, CITY_OTHER, FEATURE_COLUMNS, SEP, get_feature_names
 from src.grade_words import mask_grade_words
 from src.train_grade import CLASSES, MODELS_DIR
 
@@ -64,6 +66,67 @@ def predict_grade(row, models=None):
         probs[mode] = p[CLASSES].to_numpy()
     table = pd.DataFrame(probs, index=CLASSES)
     return table, mask_grade_words(row["title"].iloc[0])
+
+
+# --- Почему модель так ответила ------------------------------------------------------
+
+EMPLOYMENT_RU = {"full_time": "полная занятость", "part_time": "частичная занятость", "unknown": "занятость не указана"}
+
+
+def readable_feature(name, row, numeric):
+    """Имя признака из пайплайна -> понятная подпись для человека.
+
+    numeric - исходные (до масштабирования) значения числовых признаков: {'n_skills': 2, 'title_words': 3}.
+
+    'title__python разработчик' -> 'в названии: «python разработчик»', 'skills__docker' -> 'навык: docker'.
+    """
+    block, _, value = name.partition("__")
+    if block == "title":
+        return f"в названии: «{value}»"
+    if block == "skills":
+        return f"навык: {value}"
+    if block == "cities":
+        return value if value in (CITY_OTHER, CITY_MISSING) else f"город: {value.title()}"
+    if block == "remote":
+        return "удалёнка" if bool(row["is_remote"].iloc[0]) else "без удалёнки"
+    if block == "employment":
+        return EMPLOYMENT_RU[value.removeprefix("employment_")]
+    if value == "n_skills":
+        return f"навыков указано: {numeric['n_skills']:.0f}"
+    return f"слов в названии: {numeric['title_words']:.0f}"  # numeric__title_words
+
+
+def explain(row, model, grade, top_n=3):
+    """Что в этой вакансии сильнее всего толкало модель К грейду grade и ОТ него.
+
+    Для каждого признака считаем «вклад» в оценку грейда:
+    - логрегрессия (masked): значение признака × его коэффициент для грейда;
+    - CatBoost (full): SHAP-значения - тот же смысл «сколько признак добавил», посчитанный для деревьев.
+    Вклад центрируем по четырём грейдам (вычитаем среднее): нас интересует, чем признак
+    выделяет ИМЕННО этот грейд среди остальных, а не общий сдвиг для всех.
+    Берём только признаки, которые есть в вакансии (слово в названии, навык, город...);
+    удалёнка (есть или нет) и два числовых признака есть у любой вакансии.
+    Возвращает два списка подписей: (за, против).
+    """
+    features, clf = model.named_steps["features"], model.named_steps["model"]
+    names = get_feature_names(features)
+    X = features.transform(row)
+    k = list(clf.classes_).index(grade)
+    if hasattr(clf, "coef_"):  # логрегрессия
+        x = X.toarray()[0]
+        contrib = clf.coef_ * x  # (грейды, признаки)
+    else:  # CatBoost
+        contrib = clf.get_feature_importance(Pool(X), type="ShapValues")[0][:, :-1]  # без свободного члена
+        x = X.toarray()[0]
+    centered = contrib[k] - contrib.mean(axis=0)
+    # исходные числа (до StandardScaler), чтобы подписать «навыков указано: 2», а не «-0.7»
+    raw = features.named_transformers_["numeric"].named_steps["num"].transform(row)[0]
+    numeric = {"n_skills": raw[0], "title_words": raw[1]}
+    present = (x != 0) | np.array([n.split("__")[0] in ("remote", "numeric") for n in names])
+    order = np.argsort(-centered)
+    pros = [readable_feature(names[j], row, numeric) for j in order if present[j] and centered[j] > 0][:top_n]
+    cons = [readable_feature(names[j], row, numeric) for j in order[::-1] if present[j] and centered[j] < 0][:top_n]
+    return pros, cons
 
 
 def main(argv=None):

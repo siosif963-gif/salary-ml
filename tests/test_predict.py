@@ -62,10 +62,39 @@ def test_streamlit_app_runs_without_exceptions():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(Path(__file__).parent.parent / "app" / "demo.py"), default_timeout=60).run()
     assert not at.exception
-    at.text_input[0].set_value("Senior Python developer").run()
+    at.text_input(key="title").set_value("Senior Python developer").run()
     assert not at.exception
-    assert at.dataframe  # таблица вероятностей выведена
-    assert any("Название для masked-модели" in c.value for c in at.caption)
+    assert any(m.value == "## senior" for m in at.markdown)  # карточка full с ответом
+    assert any("Видит название так: «Python developer»" in c.value for c in at.caption)  # masked без «Senior»
+    assert any(m.value.startswith("**Что подтолкнуло к ответу:**") for m in at.markdown)
+    # кнопка-пример подставляет название в форму
+    next(b for b in at.button if b.label == "Junior QA-инженер").click().run()
+    assert not at.exception
+    assert at.text_input(key="title").value == "Junior QA-инженер"
+
+
+@need_models
+def test_explain_names_the_grade_word_for_full_model():
+    """«Почему»: у full-модели слово senior в названии - среди причин ответа senior."""
+    models = pr.load_models()
+    row = pr.make_row("Senior Python developer", "Москва", ["Python"])
+    pros, cons = pr.explain(row, models["full"], "senior")
+    assert "в названии: «senior»" in pros
+    assert all(isinstance(x, str) for x in pros + cons)
+
+
+@need_models
+@pytest.mark.parametrize("mode", pr.MODES)
+def test_explain_mentions_only_what_the_vacancy_has(mode):
+    """В объяснении нет навыков/городов/занятости, которых в вакансии нет."""
+    models = pr.load_models()
+    row = pr.make_row("Python developer", "Казань", ["Python"], employment="full_time")
+    for grade in CLASSES:
+        for label in sum(pr.explain(row, models[mode], grade, top_n=50), []):
+            if label.startswith("навык:"):
+                assert label == "навык: python"
+            assert "частичная" not in label and "не указана" not in label  # занятость - только полная
+            assert "Москва" not in label
 
 
 def _reconstruct(r):
