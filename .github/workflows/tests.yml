@@ -1,0 +1,30 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      # Точные версии из lock-файла, но без jupyter (requirements-ci.txt): для тестов он не нужен
+      - run: pip install -r requirements-ci.txt
+
+      # Весь пайплайн с нуля из закоммиченного CSV. Клона JobPulse в CI нет,
+      # поэтому тест экспорта пропускается сам. PY=python: в CI нет .venv
+      - run: make all PY=python
+
+      # После make all есть models/, поэтому smoke-тест evaluate тоже выполняется
+      - run: make test PY=python
+
+      # Сравнения reports/ с git здесь НЕТ намеренно: на Linux CatBoost может давать
+      # отличия в последних знаках, а побайтовую воспроизводимость мы проверяем локально.

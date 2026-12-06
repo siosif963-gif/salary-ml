@@ -1,0 +1,13 @@
+# Точные версии прямых зависимостей, на которых получены все числа в README
+# (macOS, Python 3.12, версии из .venv на 2026-12-06).
+# requirements.txt - минимальные версии; здесь - те, что реально стояли.
+# Установка: pip install -r requirements-lock.txt
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
+pyarrow==26.0.1
+matplotlib==3.11.2
+catboost==1.2.10
+pytest==9.2.0
+jupyter==1.1.1

@@ -1,0 +1,10 @@
+# Для GitHub Actions: те же точные версии, что в requirements-lock.txt, но без jupyter
+# (он тяжёлый и нужен только для ноутбуков). Менять синхронно с requirements-lock.txt.
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
+pyarrow==26.0.1
+matplotlib==3.11.2
+catboost==1.2.10
+pytest==9.2.0
