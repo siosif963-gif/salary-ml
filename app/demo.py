@@ -12,19 +12,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import streamlit as st  # noqa: E402
 
 from src.data import load_grade_train  # noqa: E402
-from src.features import split_list  # noqa: E402
+from src.features import SEP, split_list  # noqa: E402
 from src.predict import EMPLOYMENT_VALUES, ModelsNotFound, load_models, make_row, predict_grade  # noqa: E402
 
 OTHER_CITY = "другой / не указан"
+
+
+def top_with_spelling(column, n):
+    """n самых частых значений списочной колонки, но в исходном написании («Москва», «Python»).
+
+    Считаем частоту, как модель: split_list приводит к нижнему регистру («москва»).
+    Для показа в форме берём самое частое исходное написание каждого значения.
+    Модель регистр всё равно не различает, так что «Москва» и «москва» для неё одно и то же.
+    """
+    top = column.map(split_list).explode().dropna().value_counts().head(n).index
+    original = column.dropna().str.split(SEP).explode().str.strip()
+    spelling = original.groupby(original.str.lower()).agg(lambda s: s.value_counts().index[0])
+    return [spelling[value] for value in top]
 
 
 @st.cache_data
 def top_values():
     """Частые города и навыки. Только train: test для демо не нужен."""
     train = load_grade_train()
-    cities = train["cities"].map(split_list).explode().dropna().value_counts().head(10).index.tolist()
-    skills = train["skills"].map(split_list).explode().dropna().value_counts().head(40).index.tolist()
-    return cities, skills
+    return top_with_spelling(train["cities"], 10), top_with_spelling(train["skills"], 40)
 
 
 @st.cache_resource
