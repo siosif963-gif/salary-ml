@@ -163,7 +163,7 @@ Masked-модель разметила 1632 вакансии без указан
 Нужен Python 3.12 и `make`. Клон JobPulse **не нужен**.
 
 ```
-git clone <адрес репозитория> && cd salary-ml
+git clone https://github.com/siosif963-gif/salary-ml.git && cd salary-ml
 make setup     # .venv и точные версии зависимостей (около 20 секунд)
 make all       # весь пайплайн, около 1 минуты на MacBook Air M4 (в уже настроенной папке около 30 секунд)
 make test      # около 5 секунд; без клона JobPulse один тест (экспорт) пропускается
