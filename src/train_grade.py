@@ -44,6 +44,7 @@ from src.grade_words import find_grades
 CLASSES = ["junior", "middle", "senior", "lead"]  # порядок строк/столбцов матриц ошибок
 RANDOM_STATE = 42
 N_SPLITS = 5
+N_BOOT_DEFAULT = 1000  # повторов бутстрепа в evaluate.py
 REPORTS_DIR = ROOT / "reports"
 MODELS_DIR = ROOT / "models"
 MODES = ("full", "masked")

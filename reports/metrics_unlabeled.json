@@ -1,0 +1,24 @@
+{
+  "n_with_grade_word": 300,
+  "n_single_grade": 292,
+  "agree": 123,
+  "agree_share": 0.4212328767123288,
+  "by_word_grade": {
+    "junior": {
+      "n": 11,
+      "agree_share": 0.2727272727272727
+    },
+    "middle": {
+      "n": 0,
+      "agree_share": null
+    },
+    "senior": {
+      "n": 48,
+      "agree_share": 0.22916666666666666
+    },
+    "lead": {
+      "n": 233,
+      "agree_share": 0.4678111587982833
+    }
+  }
+}
